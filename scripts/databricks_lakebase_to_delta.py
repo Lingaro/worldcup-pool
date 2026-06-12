@@ -32,6 +32,8 @@ from urllib.parse import quote_plus
 import pandas as pd
 from databricks.sdk import WorkspaceClient
 from pyspark.sql import SparkSession
+from pyspark.sql.functions import col
+from pyspark.sql.types import NullType, StringType, StructField, StructType
 from sqlalchemy import create_engine, text
 
 logging.basicConfig(level=logging.INFO, stream=sys.stdout)
@@ -180,9 +182,18 @@ def _copy_table(
         # Preserve the declared column set when the source table is empty so the
         # dashboard's SQL keeps resolving columns instead of erroring on a
         # missing Delta table.
-        spark_df = spark.createDataFrame(df.astype("object"))
+        # spark.createDataFrame(empty_df) fails on Spark Connect (serverless)
+        # with CANNOT_INFER_EMPTY_SCHEMA, so we build the schema explicitly.
+        schema = StructType([StructField(col, StringType(), True) for col in df.columns])
+        spark_df = spark.createDataFrame([], schema)
     else:
         spark_df = spark.createDataFrame(df)
+        # Pandas infers all-NULL columns as NullType (void), which has no
+        # Parquet representation and breaks column index lookups in Delta.
+        # Cast any such columns to StringType so the schema is always concrete.
+        for field in spark_df.schema:
+            if isinstance(field.dataType, NullType):
+                spark_df = spark_df.withColumn(field.name, col(field.name).cast(StringType()))
 
     (
         spark_df.write.mode("overwrite")
@@ -194,6 +205,14 @@ def _copy_table(
 
 
 def main() -> None:
+    # Serverless tasks can't receive env vars via spark_env_vars; accept KEY=VALUE
+    # positional args from spark_python_task.parameters instead.
+    for arg in sys.argv[1:]:
+        if "=" in arg:
+            k, _, v = arg.partition("=")
+            if k and k not in os.environ:
+                os.environ[k] = v
+
     catalog = (os.environ.get("DEMO_CATALOG") or "main").strip() or "main"
     schema = (os.environ.get("DEMO_SCHEMA") or "worldcup_pool").strip() or "worldcup_pool"
 

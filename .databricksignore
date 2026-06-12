@@ -1,15 +1,48 @@
 # Bundle sync ignore (used instead of .gitignore when this file exists).
 # Do not ignore worldcup_pool/web_dist/ (SPA copied there during bundle predeploy).
 
-.venv/
+# System files
+.git/
+.gitignore
+.databricksignore
+
+# Development tools
+.github/
+.vscode/
+.claude/
+.ai-dev-kit/
+.databricks/
+.mcp.json
+
+# Python: artifacts, cache, virtual environment
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
 .pytest_cache/
 .ruff_cache/
-dist/
-*.egg-info/
-ui/node_modules/
-# Packaged SPA for Databricks Apps (copied from ui/dist during bundle predeploy)
-# worldcup_pool/web_dist/ must NOT be ignored — keep this line absent or commented.
+.venv/
+
+# Configuration and local files
 .env
+.env.example
 *.local
+
+# Node and UI source (only built output in worldcup_pool/web_dist/ is needed)
+ui/
+
+# Documentation and resources
+docs/
+resources/
+
+# Project metadata
+README.md
+LICENSE
+pyproject.toml
+uv.lock
+databricks.yml
+app.yaml.template
+wc2026_bracket.json
+
+# Credentials
+football-data-org-API-key

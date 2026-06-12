@@ -1,19 +1,36 @@
+# System files
 .DS_Store
-.venv/
+
+# Python: artifacts, cache, virtual environment
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
 .pytest_cache/
 .ruff_cache/
-dist/
-*.egg-info/
-ui/node_modules/
-ui/dist/
-worldcup_pool/web_dist/
+.venv/
+
+# Configuration and local files
 .env
 *.local
 
-# Generated at deploy time from app.yaml.template (see databricks.yml predeploy)
+# Node and UI
+ui/node_modules/
+ui/dist/
+worldcup_pool/web_dist/
+
+# Development tools
+.ai-dev-kit
+.claude
+.github
+.vscode
+.mcp.json
+
+# Databricks
+.databricks/
+
+# Generated files
 app.yaml
 
-# Databricks bundle state
-.databricks/
+# Credentials
+football-data-org-API-key

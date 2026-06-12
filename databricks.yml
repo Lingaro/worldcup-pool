@@ -34,7 +34,7 @@ experimental:
 variables:
   lakebase_endpoint:
     description: Full Lakebase Autoscale endpoint resource name. Override at deploy time with `--var lakebase_endpoint=projects/<your-project>/branches/production/endpoints/primary`.
-    default: "projects/<your-project>/branches/production/endpoints/primary"
+    default: "projects/lingaro-databricks-world-cup-2026/branches/production/endpoints/primary"
   football_data_competition:
     default: "WC"
   auto_sync:
@@ -51,38 +51,39 @@ variables:
   # first run; catalog must already exist and the job identity must have
   # USE_CATALOG + CREATE_SCHEMA + MODIFY on it.
   demo_catalog:
-    description: UC catalog receiving the Lakebase mirror (default main)
-    default: "main"
+    description: UC catalog receiving the Lakebase mirror (default world_cup_2026)
+    default: "world_cup_2026"
   demo_schema:
     description: UC schema receiving the Lakebase mirror (auto-created)
     default: "worldcup_pool"
-  # SQL warehouse ID that the AI/BI dashboard runs its queries on. Bundle
-  # deploy will fail until this is set -- either here in a target override or
-  # via `databricks bundle deploy -t dev --var dashboard_warehouse_id=<id>`.
   admin_emails:
     # For a single admin you can pass `--var admin_emails=you@company.com` on the CLI.
     # For multiple admins, set this in a target's `variables:` block below (the
     # Databricks CLI does not reliably forward comma-separated values through `--var`).
     description: Comma-separated admin emails. For >1 admin, set in target.variables, not via --var.
-    default: ""
+    default: "michal.januszewski@lingarogroup.com,grzegorz.tkaczyk@lingarogroup.com,milosz.jedrecki@lingarogroup.com,maciej.trembicki@lingarogroup.com,karolina.goslinska@lingarogroup.com"
+    # SQL warehouse ID that the AI/BI dashboard runs its queries on. Bundle
+    # deploy will fail until this is set -- either here in a target override or
+    # via `databricks bundle deploy -t dev --var dashboard_warehouse_id=<id>`.
   dashboard_warehouse_id:
     description: SQL warehouse ID the demo dashboard queries against
-    default: ""
+    default: "119db692ece05233"
 
 targets:
   dev:
     default: true
     mode: development
-    # Set dashboard_warehouse_id via: databricks bundle deploy -t dev --var dashboard_warehouse_id=<YOUR_ID>
+    workspace:
+      profile: Lingaro-Databricks-World-Cup-2026
     # To run with multiple admins, uncomment and edit the block below. Commas in
     # this YAML value are fine; commas in `--var admin_emails=...` are not.
-    # variables:
-    #   admin_emails: "alice@company.com,bob@company.com"
 
   simulation:
     mode: development
+    workspace:
+      profile: Lingaro-Databricks-World-Cup-2026
     variables:
-      lakebase_endpoint: "projects/<your-project>/branches/simulation/endpoints/primary"
+      lakebase_endpoint: "projects/lingaro-databricks-world-cup-2026/branches/simulation/endpoints/primary"
       auto_sync: "false"
       init_schema: "false"
       tournament_lock: "2026-04-01T00:00:00+00:00"
@@ -90,8 +91,8 @@ targets:
 
   prod:
     mode: production
+    workspace:
+      profile: Lingaro-Databricks-World-Cup-2026
+      root_path: /Workspace/Users/michal.januszewski@lingarogroup.com/.bundle/${bundle.name}/${bundle.target}
     variables:
-      auto_sync: "true"
-      init_schema: "true"
-    # Prod intentionally has no dashboard_warehouse_id default -- set it via
-    # `--var dashboard_warehouse_id=<id>` or a target-specific override.
+      lakebase_endpoint: "projects/lingaro-databricks-world-cup-2026/branches/production/endpoints/primary"

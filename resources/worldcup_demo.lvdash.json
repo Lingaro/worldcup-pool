@@ -5,9 +5,9 @@
       "displayName": "KPI summary",
       "queryLines": [
         "SELECT",
-        "  (SELECT COUNT(DISTINCT user_id) FROM main.worldcup_pool.user_profiles_public) AS participants,",
-        "  (SELECT COUNT(*) FROM main.worldcup_pool.match_predictions WHERE home_goals IS NOT NULL) AS match_picks,",
-        "  (SELECT COUNT(*) FROM main.worldcup_pool.tournament_predictions WHERE tournament_winner_team_code IS NOT NULL) AS champion_picks"
+        "  (SELECT COUNT(DISTINCT user_id) FROM world_cup_2026.worldcup_pool.user_profiles_public) AS participants, ",
+        "  (SELECT COUNT(*) FROM world_cup_2026.worldcup_pool.match_predictions WHERE home_goals IS NOT NULL) AS match_picks, ",
+        "  (SELECT COUNT(*) FROM world_cup_2026.worldcup_pool.tournament_predictions WHERE tournament_winner_team_code IS NOT NULL) AS champion_picks "
       ]
     },
     {
@@ -15,12 +15,12 @@
       "displayName": "Champion picks by country",
       "queryLines": [
         "SELECT",
-        "  tournament_winner_team_code AS team,",
-        "  COUNT(*) AS picks",
-        "FROM main.worldcup_pool.tournament_predictions",
-        "WHERE tournament_winner_team_code IS NOT NULL",
-        "GROUP BY tournament_winner_team_code",
-        "ORDER BY picks DESC",
+        "  tournament_winner_team_code AS team, ",
+        "  COUNT(*) AS picks ",
+        "FROM world_cup_2026.worldcup_pool.tournament_predictions ",
+        "WHERE tournament_winner_team_code IS NOT NULL ",
+        "GROUP BY tournament_winner_team_code ",
+        "ORDER BY picks DESC ",
         "LIMIT 15"
       ]
     },
@@ -30,10 +30,10 @@
       "queryLines": [
         "SELECT",
         "  date_trunc('HOUR', updated_at) AS hour,",
-        "  COUNT(*) AS picks",
-        "FROM main.worldcup_pool.match_predictions",
-        "WHERE updated_at IS NOT NULL AND home_goals IS NOT NULL",
-        "GROUP BY date_trunc('HOUR', updated_at)",
+        "  COUNT(*) AS picks ",
+        "FROM world_cup_2026.worldcup_pool.match_predictions ",
+        "WHERE updated_at IS NOT NULL AND home_goals IS NOT NULL ",
+        "GROUP BY date_trunc('HOUR', updated_at) ",
         "ORDER BY hour"
       ]
     },
@@ -43,13 +43,13 @@
       "queryLines": [
         "SELECT",
         "  COALESCE(p.display_name, p.user_id) AS participant,",
-        "  p.nationality,",
-        "  t.tournament_winner_team_code AS champion_pick,",
-        "  p.updated_at AS profile_updated",
-        "FROM main.worldcup_pool.user_profiles_public p",
-        "LEFT JOIN main.worldcup_pool.tournament_predictions t",
-        "  ON p.user_id = t.user_id",
-        "ORDER BY p.updated_at DESC NULLS LAST",
+        "  p.nationality, ",
+        "  t.tournament_winner_team_code AS champion_pick, ",
+        "  p.updated_at AS profile_updated ",
+        "FROM world_cup_2026.worldcup_pool.user_profiles_public p ",
+        "LEFT JOIN world_cup_2026.worldcup_pool.tournament_predictions t ",
+        "  ON p.user_id = t.user_id ",
+        "ORDER BY p.updated_at DESC NULLS LAST ",
         "LIMIT 100"
       ]
     }

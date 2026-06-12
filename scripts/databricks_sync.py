@@ -154,9 +154,19 @@ def _init_schema(engine) -> None:
     with engine.connect() as conn:
         for stmt in ddl.split(";"):
             s = stmt.strip()
-            if s:
+            if not s:
+                continue
+            try:
                 conn.execute(text(s))
-        conn.commit()
+                conn.commit()
+            except Exception as e:
+                conn.rollback()
+                msg = str(e)
+                # Already exists or owned by another role — schema is set up, move on.
+                if any(k in msg for k in ("already exists", "InsufficientPrivilege", "must be owner")):
+                    logger.debug("Skipping DDL (already applied or no permission): %s", s[:80])
+                else:
+                    raise
 
 
 def _fetch_matches(token: str, competition: str) -> list[dict[str, Any]]:
@@ -201,9 +211,35 @@ def _fetch_matches(token: str, competition: str) -> list[dict[str, Any]]:
 
 
 def main() -> None:
+    # Serverless tasks can't receive env vars via spark_env_vars; accept KEY=VALUE
+    # positional args from spark_python_task.parameters instead.
+    for arg in sys.argv[1:]:
+        if "=" in arg:
+            k, _, v = arg.partition("=")
+            if k and k not in os.environ:
+                os.environ[k] = v
+
     token = os.environ.get("FOOTBALL_DATA_TOKEN", "").strip()
+    secret_error = None
     if not token:
-        raise SystemExit("FOOTBALL_DATA_TOKEN is required for sync job")
+        # On Databricks serverless, dbutils is injected as a global.
+        _dbutils = globals().get("dbutils")
+        if _dbutils is not None:
+            try:
+                token = _dbutils.secrets.get(scope="worldcup_pool", key="football_data_token") or ""
+            except Exception as e:
+                secret_error = f"dbutils: {repr(e)}"
+    if not token:
+        try:
+            from databricks.sdk import WorkspaceClient as _WC
+            token = _WC().secrets.get_secret(scope="worldcup_pool", key="football_data_token").value or ""
+        except Exception as e:
+            secret_error = f"{secret_error or ''} sdk: {repr(e)}"
+    if not token:
+        raise SystemExit(
+            f"FOOTBALL_DATA_TOKEN is required. "
+            f"Env var missing, secret fetch error: {secret_error}"
+        )
     comp = os.environ.get("FOOTBALL_DATA_COMPETITION", "WC").strip()
 
     engine = _get_engine()

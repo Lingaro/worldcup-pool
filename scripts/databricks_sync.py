@@ -160,14 +160,18 @@ def _init_schema(engine) -> None:
 
 
 def _fetch_matches(token: str, competition: str) -> list[dict[str, Any]]:
-    from worldcup_pool.football_data import normalize_match
+    import time
+
+    from worldcup_pool.football_data import _extract_goal_events, normalize_match
 
     base = "https://api.football-data.org/v4"
+    headers = {"X-Auth-Token": token}
     out: list[dict[str, Any]] = []
+    enriched = 0
     with httpx.Client(timeout=120.0) as client:
         r = client.get(
             f"{base}/competitions/{competition}/matches",
-            headers={"X-Auth-Token": token},
+            headers=headers,
             params={"limit": 999},
         )
         r.raise_for_status()
@@ -176,6 +180,24 @@ def _fetch_matches(token: str, competition: str) -> list[dict[str, Any]]:
         lock_h = max(1, min(168, lock_h))
         for m in data.get("matches") or []:
             nm = normalize_match(m, competition)
+            # The bulk /competitions/{id}/matches endpoint returns goals: [] even on the
+            # Deep Data tier — goal scorers (needed for top-scorer points) live only on the
+            # per-match /matches/{id} detail endpoint. Enrich FINISHED/LIVE matches that
+            # don't already carry goal events. Once populated, a match isn't re-fetched.
+            goal_events = nm.goal_events or []
+            if not goal_events and nm.status in ("FINISHED", "LIVE"):
+                try:
+                    dr = client.get(f"{base}/matches/{m.get('id')}", headers=headers)
+                    if dr.status_code == 200:
+                        goal_events = _extract_goal_events(dr.json())
+                        enriched += 1
+                    elif dr.status_code == 429:
+                        logger.warning(
+                            "Rate limited fetching goals for match %s; will retry next sync", m.get("id")
+                        )
+                    time.sleep(0.25)  # stay under the football-data rate limit
+                except Exception as exc:  # noqa: BLE001 — never let one match abort the sync
+                    logger.warning("Failed to fetch goals for match %s: %s", m.get("id"), exc)
             kickoff = nm.kickoff_utc
             out.append(
                 {
@@ -194,9 +216,10 @@ def _fetch_matches(token: str, competition: str) -> list[dict[str, Any]]:
                     "home_score": nm.home_score,
                     "away_score": nm.away_score,
                     "winner_team_code": nm.winner_team_code,
-                    "goal_events": json.dumps(nm.goal_events or []),
+                    "goal_events": json.dumps(goal_events),
                 }
             )
+    logger.info("Enriched goal_events for %s match(es) via the detail endpoint", enriched)
     return out
 
 
